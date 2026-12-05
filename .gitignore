@@ -1,0 +1,22 @@
+# Local private audit history, profiles, downloaded cores & cached lists (NEVER commit!)
+data/
+bin/
+*.sqlite
+*.db
+CONTEXT.md
+
+# Python / tests / IDE
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.*
+*.log
+
+# Windows / OS
+Thumbs.db
+Desktop.ini
+.DS_Store

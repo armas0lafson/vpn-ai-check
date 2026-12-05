@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = saved || "light dark";
+    } catch (_) {}
+  </script>
+  <title>VPN · AI NetCheck v4.1 — Аудит, Чекап подписки, Арена и Профили</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__name">VPN · AI NetCheck</span>
+        <nav class="main-nav" aria-label="Разделы">
+          <button type="button" class="nav-pill is-active" data-view="audit">Аудит сети</button>
+          <button type="button" class="nav-pill" data-view="sandbox">Чекап подписки</button>
+          <button type="button" class="nav-pill" data-view="arena">Арена VPN</button>
+          <button type="button" class="nav-pill" data-view="profiles">Профили</button>
+          <button type="button" class="nav-pill" data-view="docs">Методика</button>
+        </nav>
+      </div>
+
+      <div class="topbar__actions">
+        <button type="button" id="btn-update-db" class="btn btn--secondary" title="Обновить локальные списки X4BNet, Tor и FFraud с GitHub">
+          Обновить базы
+        </button>
+        <button type="button" id="btn-theme" class="btn btn--secondary" aria-label="Переключить тему оформления">
+          <span id="theme-label">Тема</span>
+        </button>
+        <button type="button" id="btn-run" class="btn btn--primary">
+          Проверить подключение
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <main class="main-col">
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+      <!-- VIEW 2: SUBSCRIPTION CHECKUP + MULTI-NODE BATCH AUDIT -->
+      <section id="view-sandbox" class="panel section-block" hidden>
+        <div class="section-head">
+          <h2>Чекап подписки и мульти-аудит VPN</h2>
+          <span class="muted" id="sandbox-cores-meta">Поиск локальных ядер…</span>
+        </div>
+        <p class="section-desc">
+          Вставьте ссылку на подписку (<code>https://sub...</code> — название сервиса, лимит трафика и срок действия определятся автоматически), одиночный ключ (<code>vless://</code>, <code>hy2://</code>, <code>vmess://</code>, <code>trojan://</code>, <code>ss://</code>) или JSON и нажмите <strong>«Чекап подписки»</strong>. Узлы проверяются на изолированном порту <strong>без отключения рабочего VPN</strong>.
+        </p>
+
+        <div class="privacy-notice" role="note">
+          <div class="privacy-notice__body">
+            <strong>🛡 Zero-Retention (127.0.0.1) · Только для временных ключей от юзеров и провайдеров</strong>
+            <p>Ключи и ссылки обрабатываются только локально в RAM, не сохраняются в БД и не отправляются на внешние серверы. Для личных годовых и HWID-подписок используйте безопасный режим без передачи ключа.</p>
+          </div>
+          <button type="button" id="btn-goto-zerokey" class="btn btn--secondary btn--sm">Без ключа (Серия) →</button>
+        </div>
+
+        <div class="sandbox-form">
+          <div class="field">
+            <label for="sandbox-input">Ссылка на подписку, ключ(и) или JSON-конфиг</label>
+            <div class="sandbox-input-row">
+              <textarea id="sandbox-input" rows="3" placeholder="Вставьте https://sub.example.org/... или vless://... / hy2://... / JSON"></textarea>
+              <button type="button" id="btn-sandbox-parse" class="btn btn--orange btn--checkup-hero">
+                Чекап подписки
+              </button>
+            </div>
+          </div>
+          <div class="sandbox-row">
+            <div class="field">
+              <label for="sandbox-label">Название сервиса (авто из ссылки или вручную)</label>
+              <input id="sandbox-label" type="text" placeholder="Определится автоматически при чекапе">
+            </div>
+            <div class="field field--scope">
+              <label for="sandbox-scope">
+                Цель теста
+                <span class="help-tip" title="Выберите, что проверять: быстрый тест только ИИ/Gemini занимает ~2–3 сек на локацию вместо 10–15 сек полного теста.">?</span>
+              </label>
+              <div class="scope-action-group">
+                <select id="sandbox-scope">
+                  <option value="full">Полный тест (30 точек + базы + скорость)</option>
+                  <option value="ai">Только ИИ (Gemini + Antigravity + Claude + ChatGPT)</option>
+                  <option value="gemini">Только Gemini + Antigravity (~2с/узел)</option>
+                  <option value="streaming">Только Стриминг (YouTube, Netflix, Disney+, Spotify)</option>
+                  <option value="ru_compat">Только РФ-совместимость (Сбер, Госуслуги, WB, Кинопоиск)</option>
+                </select>
+                <button type="button" id="btn-test-scope" class="btn btn--orange">Тестировать цель</button>
+              </div>
+            </div>
+            <div class="field field--price">
+              <label for="sandbox-price">
+                Цена / мес
+                <span class="help-tip" title="Укажите цену тарифа провайдера — на Арене автоматически рассчитается индекс Цена/Качество в рублях.">?</span>
+              </label>
+              <div class="price-input-group">
+                <input id="sandbox-price" type="number" min="0" step="any" placeholder="например, 290">
+                <select id="sandbox-currency" aria-label="Валюта">
+                  <option value="RUB">₽</option>
+                  <option value="USD">$</option>
+                  <option value="EUR">€</option>
+                </select>
+              </div>
+            </div>
+            <div class="toggles">
+              <label class="switch-label">
+                <input id="chk-sandbox-speed" type="checkbox" checked>
+                <span>Замер скорости (в полном тесте)</span>
+              </label>
+              <label class="switch-label">
+                <input id="chk-sandbox-online" type="checkbox">
+                <span>Онлайн-репутация <span class="help-tip" title="Дополнительный запрос к ipapi.is и ip123.in. Выключено по умолчанию — оффлайн-базы (60k+) работают строго локально.">?</span></span>
+              </label>
+            </div>
+          </div>
+          <div class="sandbox-actions">
+            <button type="button" id="btn-sandbox-run" class="btn btn--secondary">Быстрый тест 1 ключа</button>
+            <button type="button" id="btn-download-xray" class="btn btn--secondary">Скачать Xray-core</button>
+          </div>
+        </div>
+
+        <div id="sandbox-meta-bar" class="happ-card" hidden></div>
+
+        <div id="sandbox-nodes-wrap" class="sandbox-nodes" hidden>
+          <div class="section-head">
+            <h3 id="sandbox-nodes-title">Локации в подписке</h3>
+            <div class="section-actions">
+              <button type="button" id="btn-select-10" class="btn btn--secondary btn--sm">Топ-10 стран</button>
+              <button type="button" id="btn-select-all" class="btn btn--secondary btn--sm">Выбрать все</button>
+              <button type="button" id="btn-select-none" class="btn btn--secondary btn--sm">Снять</button>
+              <button type="button" id="btn-batch-run" class="btn btn--primary btn--sm">Мульти-аудит выбранных</button>
+            </div>
+          </div>
+          <div id="sandbox-nodes-list" class="nodes-list"></div>
+        </div>
+
+        <div id="batch-matrix-wrap" class="batch-matrix" hidden></div>
+      </section>
+
+      <!-- VIEW 3: VPN ARENA (PRICE / QUALITY LEADERBOARD + 4 GOAL PRESETS) -->
+      <section id="view-arena" class="panel section-block" hidden>
+        <div class="section-head">
+          <h2>Арена VPN — честное сравнение под вашу задачу</h2>
+          <div class="section-actions">
+            <label class="inline-sort">
+              <span class="muted">Сортировка:</span>
+              <select id="arena-sort">
+                <option value="value_index">Цена / Качество (Value Index)</option>
+                <option value="preset_score">Сводный балл (по пресету)</option>
+                <option value="speed_mbps">Скорость (Мбит/с)</option>
+                <option value="median_latency_ms">Минимальный пинг (мс)</option>
+                <option value="price_rub">Цена (сначала дешевле)</option>
+                <option value="created_at">Сначала новые</option>
+              </select>
+            </label>
+            <button type="button" id="btn-refresh-arena" class="btn btn--secondary btn--sm">Обновить</button>
+          </div>
+        </div>
+
+        <div class="preset-bar" role="tablist" aria-label="Пресет оценки Арены">
+          <button type="button" class="preset-btn is-active" data-preset="universal">🎯 Универсальный</button>
+          <button type="button" class="preset-btn" data-preset="work_ai">🤖 Работа и Нейросети</button>
+          <button type="button" class="preset-btn" data-preset="streaming">🎬 Кино и Стриминг</button>
+          <button type="button" class="preset-btn" data-preset="daily_ru">🇷🇺 Повседневный (РФ)</button>
+          <span class="muted preset-formula" id="preset-formula-hint">ИИ 35% · Чистота 30% · Кино 15% · РФ 10% · Гео 10%</span>
+        </div>
+
+        <div id="arena-leaders" class="arena-leaders"></div>
+
+        <div tabindex="0" role="region" aria-label="Таблица Арены VPN" class="table-wrapper">
+          <table class="data-table data-table--arena">
+            <caption class="sr-only">Рейтинг и сравнение протестированных VPN по баллам, цене и скорости</caption>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Провайдер / Узел</th>
+                <th scope="col" class="num">Балл VPN</th>
+                <th scope="col" class="num">Цена / мес</th>
+                <th scope="col" class="num">Цена / Качество</th>
+                <th scope="col" class="num">Скорость</th>
+                <th scope="col" class="num">Пинг (мед.)</th>
+                <th scope="col">Сервисы</th>
+                <th scope="col">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="arena-tbody">
+              <tr><td colspan="9" class="empty-cell">Пока нет сохранённых тестов.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 4: PROFILES & FIX LAUNCHER -->
+      <section id="view-profiles" class="panel section-block" hidden>
+        <div class="section-head">
+          <h2>Изолированные профили браузера (исправление среды под платформу)</h2>
+          <button type="button" id="btn-refresh-profiles" class="btn btn--secondary btn--sm">Обновить статус движков</button>
+        </div>
+        <p class="section-desc">
+          Если карточка платформы показывает замечания по часовому поясу, языку или WebRTC — создайте изолированный профиль в одном из 3 локальных движков.
+        </p>
+
+        <div class="engines-grid" id="engines-grid">
+          <div class="engine-card"><strong>Изолированный Chrome / Edge</strong><span class="muted">Проверка…</span></div>
+          <div class="engine-card"><strong>Donut Browser (127.0.0.1:10108)</strong><span class="muted">Проверка…</span></div>
+          <div class="engine-card"><strong>Camoufox (Open-Source Firefox)</strong><span class="muted">Проверка…</span></div>
+        </div>
+
+        <div class="profile-form">
+          <div class="field">
+            <label for="prof-engine">Движок профиля</label>
+            <select id="prof-engine">
+              <option value="chromium">Изолированный Chrome / Edge (WebRTC off, свой user-data-dir)</option>
+              <option value="donut">Donut Browser API (движковый антидетект Wayfern)</option>
+              <option value="camoufox">Camoufox (открытый антидетект Firefox)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="prof-platform">Целевая платформа</label>
+            <select id="prof-platform">
+              <option value="amazon">Amazon</option>
+              <option value="paypal">PayPal</option>
+              <option value="claude">Claude</option>
+              <option value="chatgpt">ChatGPT / OpenAI</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="tiktok">TikTok</option>
+              <option value="facebook">Facebook / Meta</option>
+              <option value="netflix">Netflix</option>
+              <option value="disney">Disney+</option>
+              <option value="prime">Prime Video</option>
+              <option value="spotify">Spotify</option>
+              <option value="discord">Discord</option>
+              <option value="youtube">YouTube</option>
+              <option value="github">GitHub</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="prof-country">Страна выхода (таймзона + язык)</label>
+            <select id="prof-country">
+              <option value="US">US — США (America/New_York, en-US)</option>
+              <option value="NL">NL — Нидерланды (Europe/Amsterdam, en-US)</option>
+              <option value="DE">DE — Германия (Europe/Berlin, de-DE)</option>
+              <option value="GB">GB — Великобритания (Europe/London, en-GB)</option>
+              <option value="PL">PL — Польша (Europe/Warsaw, pl-PL)</option>
+              <option value="FI">FI — Финляндия (Europe/Helsinki, en-US)</option>
+              <option value="FR">FR — Франция (Europe/Paris, fr-FR)</option>
+              <option value="SG">SG — Сингапур (Asia/Singapore, en-SG)</option>
+              <option value="JP">JP — Япония (Asia/Tokyo, ja-JP)</option>
+              <option value="CA">CA — Канада (America/Toronto, en-CA)</option>
+              <option value="RU">RU — Россия Direct (Europe/Moscow, ru-RU)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="prof-name">Имя профиля</label>
+            <input id="prof-name" type="text" value="Work_Clean" placeholder="Work_Clean">
+          </div>
+          <div class="field">
+            <label for="prof-proxy">Прокси профиля (опционально)</label>
+            <input id="prof-proxy" type="text" placeholder="socks5://127.0.0.1:10808 или пусто (системный)">
+          </div>
+          <div class="field">
+            <label for="prof-url">Стартовый URL (опционально)</label>
+            <input id="prof-url" type="text" placeholder="Авто по выбранной платформе">
+          </div>
+        </div>
+
+        <div class="sandbox-actions">
+          <button type="button" id="btn-launch-profile" class="btn btn--primary">Создать / Запустить профиль</button>
+        </div>
+        <div id="local-profiles-wrap" class="local-profiles"></div>
+      </section>
+
+      <!-- VIEW 5: METHODOLOGY & BEGINNER DOCS -->
+      <section id="view-docs" class="panel section-block" hidden>
+        <div class="section-head">
+          <h2>Методика тестирования, правила Арены и словарь терминов</h2>
+          <span class="badge badge--ok">Прозрачные правила · 0 скрытых штрафов</span>
+        </div>
+
+        <div class="docs-grid">
+          <article class="doc-card">
+            <h3>1. Как считается Сводный балл (5 субиндексов)</h3>
+            <p>Провайдеры бывают разные: у одного 30 стран под стриминг, у другого — 2 локации под Сбер и нейросети. Усреднять все узлы несправедливо, поэтому мы считаем <strong>5 независимых субиндексов (0–100)</strong> по <strong>ЛУЧШЕМУ</strong> узлу провайдера в каждой задаче:</p>
+            <ul>
+              <li><strong>🤖 ИИ и Dev:</strong> Claude, ChatGPT/Codex, Gemini/Antigravity, GitHub (лучший узел).</li>
+              <li><strong>🎬 Стриминг и Медиа:</strong> YouTube, Netflix, Disney+, Prime Video, Spotify, Discord.</li>
+              <li><strong>🇷🇺 РФ-совместимость:</strong> наличие правил сплит-туннелинга + работа Сбера, Госуслуг, WB, Яндекса, Кинопоиска напрямую.</li>
+              <li><strong>🛡 Чистота IP и Надёжность:</strong> отсутствие в X4BNet VPN, Tor, FFraud ASN, Spamhaus ZEN, отсутствие DNS/IPv6 утечек.</li>
+              <li><strong>🌍 География:</strong> 1–2 страны → 55, 3–5 → 75, 6–15 → 90, 16+ → 100 (весит всего 10% в «Универсальном» и 0% в «Работе и ИИ»).</li>
+            </ul>
+          </article>
+
+          <article class="doc-card">
+            <h3>2. Четыре пресета Арены и индекс Цена / Качество</h3>
+            <p>На Арене выберите пресет под вашу реальную цель:</p>
+            <ul>
+              <li><strong>🎯 Универсальный:</strong> ИИ 35% + Чистота 30% + Кино 15% + РФ 10% + Гео 10%.</li>
+              <li><strong>🤖 Работа и Нейросети:</strong> ИИ 55% + Чистота 30% + РФ 15% <em>(Netflix и кол-во стран не влияют)</em>.</li>
+              <li><strong>🎬 Кино и Стриминг:</strong> Кино 50% + Чистота 35% + Гео 15%.</li>
+              <li><strong>🇷🇺 Повседневный (РФ):</strong> РФ 35% + Чистота 35% + ИИ 15% + Кино 15%.</li>
+            </ul>
+            <p><strong>Индекс Цена/Качество (Value Index):</strong> <code>Балл_Пресета / (Цена_в_₽ / 100)^0.55</code>. Степень <code>0.55</code> не даёт «дешёвому мусору» (50 ₽ / 25 баллов) обойти качественный VPN (200 ₽ / 90 баллов), но честно показывает переплату за 900 ₽/мес.</p>
+          </article>
+
+          <article class="doc-card">
+            <h3>3. Почему наша методика честна к VPN-провайдерам</h3>
+            <ul>
+              <li><strong>VPN отдельно, браузер отдельно:</strong> московский часовой пояс, WebGL или WebRTC на вашем ПК снижают только <code>Среду</code>, а <code>Балл VPN</code> остаётся честным.</li>
+              <li><strong>Голый ключ ≠ ошибка сплита:</strong> в песочнице отдельный ключ не штрафуется за `.RU` через VPN.</li>
+              <li><strong>IP дата-центра — это норма для VPN:</strong> за `datacenter` не снижаем балл на YouTube, GitHub, Discord и Gemini (учитывается только на PayPal, TikTok, Netflix, Amazon).</li>
+              <li><strong>Fallback спидтеста:</strong> если провайдер режет `speed.cloudflare.com` ради защиты канала, тест переходит на Hetzner / OVH и никогда не штрафует за блок спидтестов.</li>
+            </ul>
+          </article>
+
+          <article class="doc-card">
+            <h3>4. Если что-то непонятно — краткий словарь</h3>
+            <ul>
+              <li><strong>HWID-привязка:</strong> защита от раздачи подписки друзьям. Если сервер вернул только «витрину» и заглушку — подключитесь в своём Happ/FlClashX и нажмите «Проверить подключение» в «Аудите сети», либо вставьте в песочницу экспортированный из клиента JSON/ключ.</li>
+              <li><strong>QUIC (UDP:443):</strong> протокол HTTP/3. В РФ ТСПУ часто режет UDP:443, из-за чего виснут Gemini и Antigravity. «Заблокирован» = отлично, всё идёт по стабильному TCP.</li>
+              <li><strong>WebRTC:</strong> технология звонков в браузере, которая иногда светит ваш реальный домашний IP мимо VPN. Лечится в 1 клик через вкладку «Профили».</li>
+              <li><strong>EDNS Client Subnet:</strong> передача вашей подсети в DNS. «Скрыт» = идеально, сайты не видят вашу реальную страну по DNS.</li>
+              <li><strong>Вероятность входа (%):</strong> ориентир стабильной работы без капч/блоков на основе живого отклика, страны и чистоты IP (не официальное решение самой платформы).</li>
+            </ul>
+          </article>
+
+          <article class="doc-card doc-card--wide">
+            <h3>5. Безопасность подписок: режим «Без ключа» (Zero-Key) vs Временные ключи</h3>
+            <p>Мы разделяем проверку на два честных контура, чтобы <strong>физически исключить риск утечки или блокировки</strong> вашей основной подписки:</p>
+            <ul>
+              <li><strong>🛡 Контур «Без ключа» (Zero-Key · вкладка «Аудит сети»):</strong> создан специально для <strong>личных годовых и HWID-подписок</strong>. Ключ и ссылка вообще не покидают ваше устройство — вы переключаете локации у себя в Happ / FlClashX и добавляете замеры в серию. Мы видим только выходной IP и сводим серию в единый отчёт провайдера на Арене.</li>
+              <li><strong>🧪 Контур «Чекап подписки» (Zero-Retention · только для временных ключей от юзеров и провайдеров):</strong> в локальной Open-Source версии (<code>127.0.0.1</code>) ключи живут только в RAM, временный конфиг удаляется сразу после теста, в SQLite ключи не пишутся. В будущей веб-версии и Telegram-боте этот режим будет открыт <strong>строго для 1–3-дневных демо-ключей и тестовых слотов от VPN-провайдеров</strong> — никогда не передавайте годовую подписку без перевыпуска токена в сторонние боты и не используйте сервисы с имитацией HWID (это приводит к банам аккаунта провайдером).</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 1 CONTROLS -->
+      <section id="view-audit-controls" class="controls-bar" aria-label="Параметры проверки">
+        <div class="field">
+          <label for="input-label">Метка узла / провайдера</label>
+          <input id="input-label" type="text" placeholder="например, Мой US VPS · VLESS" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="input-proxy">Прокси (опционально)</label>
+          <input id="input-proxy" type="text" placeholder="http://127.0.0.1:10809 или системный" autocomplete="off">
+        </div>
+        <div class="field field--price">
+          <label for="input-price">Цена / мес (для Арены)</label>
+          <div class="price-input-group">
+            <input id="input-price" type="number" min="0" step="any" placeholder="₽ / $">
+            <select id="input-currency" aria-label="Валюта">
+              <option value="RUB">₽</option>
+              <option value="USD">$</option>
+              <option value="EUR">€</option>
+            </select>
+          </div>
+        </div>
+        <div class="toggles">
+          <label class="switch-label">
+            <input id="chk-online" type="checkbox">
+            <span>Онлайн-репутация</span>
+          </label>
+          <label class="switch-label">
+            <input id="chk-mask" type="checkbox" checked>
+            <span>Маскировать IP</span>
+          </label>
+        </div>
+      </section>
+
+      <section id="view-audit-series" class="panel series-panel" aria-label="Безопасная серия замеров без ключа">
+        <div class="series-panel__head">
+          <div>
+            <strong>🛡 Серия замеров без ключа (Zero-Key · для годовых и HWID-подписок)</strong>
+            <p class="series-panel__desc">Переключайте локации у себя в Happ / FlClashX / v2rayN и жмите «+ Проверить в серию» — ключ не покидает ваше устройство. Затем сведите серию в единый отчёт провайдера на Арену.</p>
+          </div>
+          <span class="badge badge--ok">Ключ не передаётся</span>
+        </div>
+        <div class="series-panel__actions">
+          <button type="button" id="btn-series-add" class="btn btn--orange btn--sm">+ Проверить и добавить в серию</button>
+          <button type="button" id="btn-series-finish" class="btn btn--primary btn--sm" disabled>Свести в отчёт провайдера (0)</button>
+          <button type="button" id="btn-series-clear" class="btn btn--secondary btn--sm" hidden>Очистить серию</button>
+        </div>
+        <div id="series-chips" class="series-chips" hidden></div>
+        <div id="series-matrix-wrap" class="batch-matrix" hidden></div>
+      </section>
+
+      <!-- SHARED RESULTS DASHBOARD -->
+      <section class="kpi-grid" aria-label="Сводные показатели">
+        <article class="panel kpi-card">
+          <div class="kpi-card__label">
+            Оценка VPN / Среды
+            <span class="help-tip" title="Оценка VPN зависит только от сервера и IP. Часовой пояс и WebRTC браузера учитываются отдельно в «Среде», чтобы не искажать рейтинг провайдера.">?</span>
+          </div>
+          <div class="kpi-card__value" id="kpi-score">—</div>
+          <div class="kpi-card__sub" id="kpi-grade">Нажмите «Проверить подключение»</div>
+        </article>
+
+        <article class="panel kpi-card">
+          <div class="kpi-card__label">Зарубежный выход (VPN)</div>
+          <div class="kpi-card__value kpi-card__value--mono" id="kpi-ai-ip">—</div>
+          <div class="kpi-card__sub" id="kpi-ai-meta">Страна, пинг и скорость</div>
+        </article>
+
+        <article class="panel kpi-card">
+          <div class="kpi-card__label">Выход на зону .RU</div>
+          <div class="kpi-card__value kpi-card__value--mono" id="kpi-ru-ip">—</div>
+          <div class="kpi-card__sub" id="kpi-split-status">Проверка сплит-туннелинга</div>
+        </article>
+
+        <article class="panel kpi-card">
+          <div class="kpi-card__label">Утечки и QUIC</div>
+          <div class="kpi-card__value" id="kpi-leaks">—</div>
+          <div class="kpi-card__sub" id="kpi-leaks-meta">DNS · WebRTC · IPv6 · UDP:443</div>
+        </article>
+      </section>
+
+      <section class="panel section-block">
+        <div class="section-head">
+          <h2 id="platforms-title">Ориентиры по платформам (12 направлений)</h2>
+          <span class="muted">Клик по карточке → мгновенный живой ретест пинга и доступности · «Профиль →» исправляет среду</span>
+        </div>
+        <div id="platforms-grid" class="platforms-grid">
+          <div class="empty-placeholder">
+            Запустите проверку подключения или мульти-аудит подписки, чтобы увидеть пинг, вероятность входа (%) и интерактивные карточки 12 платформ.
+          </div>
+        </div>
+      </section>
+
+      <section class="panel section-block">
+        <div class="section-head">
+          <h2>Рекомендации: что есть и чего не хватает</h2>
+          <div class="section-actions">
+            <div class="role-tabs" role="tablist" aria-label="Роль рекомендаций">
+              <button type="button" class="role-tab is-active" role="tab" aria-selected="true" data-role="vpn_master">Мастеру VPN</button>
+              <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="operator">Оператору</button>
+              <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="ai_assistant">Нейросети</button>
+            </div>
+            <button type="button" id="btn-copy-ai" class="btn btn--secondary btn--sm" disabled>
+              Скопировать отчёт для ИИ
+            </button>
+          </div>
+        </div>
+        <div id="recommendations-panel" class="rec-grid">
+          <div class="rec-col rec-col--ok">
+            <h3>Что уже настроено (есть)</h3>
+            <ul id="rec-ok-list" class="rec-list">
+              <li>Запустите проверку для анализа конфигурации 3X-UI и браузера.</li>
+            </ul>
+          </div>
+          <div class="rec-col rec-col--todo">
+            <h3>Чего не хватает / что улучшить</h3>
+            <ul id="rec-todo-list" class="rec-list">
+              <li>После теста здесь появятся конкретные рекомендации под выбранную роль.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel section-block">
+        <div class="section-head">
+          <h2 id="services-caption">Состояние 26 сервисов (Зарубежные + RU Direct)</h2>
+          <span class="muted" id="services-meta">—</span>
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="services-caption" class="table-wrapper">
+          <table class="data-table data-table--services">
+            <caption class="sr-only">Проверка маршрутов зарубежных платформ, ИИ-сервисов и российских сайтов</caption>
+            <thead>
+              <tr>
+                <th scope="col">Сервис</th>
+                <th scope="col">Группа</th>
+                <th scope="col">Статус</th>
+                <th scope="col">Выходной IP</th>
+                <th scope="col">Страна</th>
+                <th scope="col">Узел / Сеть</th>
+                <th scope="col" class="num">Пинг</th>
+              </tr>
+            </thead>
+            <tbody id="services-tbody">
+              <tr><td colspan="7" class="empty-cell">Запустите проверку, чтобы увидеть состояние всех 26 сервисов.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="two-col">
+        <article class="panel section-block">
+          <h2>Утечки, браузер и отпечаток</h2>
+          <dl class="kv-list" id="leaks-dl">
+            <div class="kv-row"><dt>DNS-резолвер (Google TXT)</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>EDNS Client Subnet</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>IPv6 мимо туннеля</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>QUIC UDP:443</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>WebRTC (браузер STUN)</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>WebGL GPU ↔ ОС</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>Часовой пояс / Дельта пинга</dt><dd>—</dd></div>
+          </dl>
+        </article>
+
+        <article class="panel section-block">
+          <h2>Репутация IP и локальные базы</h2>
+          <dl class="kv-list" id="reputation-dl">
+            <div class="kv-row"><dt>X4BNet VPN (оффлайн)</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>X4BNet Datacenter (оффлайн)</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>SecOps Tor Exits (оффлайн)</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>FFraud Abusive ASN (оффлайн)</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>Spamhaus ZEN (DNSBL)</dt><dd>—</dd></div>
+            <div class="kv-row"><dt>Онлайн второе мнение</dt><dd>Отключено (приватный режим)</dd></div>
+          </dl>
+        </article>
+      </section>
+
+      <section class="panel section-block">
+        <div class="section-head">
+          <h2>Детальные находки аудита</h2>
+          <span class="muted" id="db-meta">Базы загружаются…</span>
+        </div>
+        <ul id="findings-list" class="findings-list">
+          <li class="finding finding--info">
+            <span class="finding__tag">ГОТОВ</span>
+            <div class="finding__body">
+              <strong>Локальный приватный аудит v4.0 (127.0.0.1)</strong>
+              <p>Раздельные индексы VPN и Среды, Мульти-аудит всех локаций подписки, Арена VPN (Цена/Качество) и кликабельные карточки платформ.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <aside class="terminal-col" aria-label="Живой монитор проверки">
+      <div class="terminal">
+        <div class="terminal__header">
+          <div class="terminal__title">
+            <span id="term-led" class="term-led term-led--idle" aria-hidden="true"></span>
+            <span>LIVE_AUDIT // CONSOLE</span>
+          </div>
+          <div class="terminal__actions">
+            <button type="button" id="btn-term-stop" class="term-btn" title="Остановить текущий тест" hidden>Stop</button>
+            <button type="button" id="btn-term-copy" class="term-btn" title="Скопировать лог терминала">Copy</button>
+            <button type="button" id="btn-term-clear" class="term-btn" title="Очистить экран терминала">Clear</button>
+          </div>
+        </div>
+        <div id="term-output" class="terminal__body" role="log" aria-live="polite">
+          <div class="term-line term-line--dim">[00.00s] [SYS]    VPN · AI NetCheck v4.0 ready on 127.0.0.1</div>
+          <div class="term-line term-line--dim">[00.00s] [MOD]    Live Audit · Multi-Node Sandbox · Arena · Profiles</div>
+          <div class="term-line term-line--info">[00.00s] [WAIT]   Нажмите «Проверить подключение» или кликните по любой карточке платформы...</div>
+        </div>
+        <div class="terminal__footer">
+          <span id="term-state">STATUS: STANDBY</span>
+          <span id="term-cursor" class="term-cursor" aria-hidden="true">█</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
